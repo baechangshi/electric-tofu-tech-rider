@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기두부 공연 &lt;두부이륙&gt; 테크라이더</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --ink:#17191e; --sub:#5d6370; --mute:#9aa0ab; --line:#e4e6ea; --bg:#f5f5f2; --card:#fff;
+    --accent:#e8590c; --accent-ink:#b5440a; --accent-soft:#fff2e9;
+    --warn:#b42318; --warn-soft:#fdeceb;
+    --info:#8a5a00; --info-soft:#fdf5e1;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic","Meiryo",sans-serif;
+    font-size:14px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+
+  header.top{background:var(--ink);color:#fff;border-radius:14px;padding:28px 32px;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#ff9a5c;font-weight:700}
+  h1{margin:6px 0 4px;font-size:30px;letter-spacing:-.02em;line-height:1.2}
+  .venue{color:#c6c9d0}
+  .meta{display:grid;grid-template-columns:auto auto;gap:4px 18px;margin:0;font-size:13px}
+  .meta dt{color:var(--mute)} .meta dd{margin:0;font-weight:600}
+
+  .actions{display:flex;justify-content:flex-end;gap:6px;margin:14px 0 16px}
+  .actions button,.actions a.btn{font:inherit;font-size:13px;font-weight:600;line-height:1.55;padding:6px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+  .actions button:hover,.actions a.btn:hover{border-color:var(--ink)}
+  .actions a#btn-video{background:#1d5bd8;border-color:#1d5bd8;color:#fff}
+  .actions a#btn-video:hover{background:#174bb5;border-color:#174bb5}
+  .actions button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  body:not(.editing) #btn-revert{display:none}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+  .tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:4px;font-size:11px;font-weight:600;
+    background:var(--info-soft);color:var(--info);vertical-align:2px}
+
+  /* 팀 카드 */
+  article.team{margin-bottom:18px;overflow:hidden}
+  .team-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;
+    padding:18px 22px;border-bottom:1px solid var(--line)}
+  .team-no{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.08em}
+  article.team h3{margin:2px 0 0;font-size:22px;letter-spacing:-.02em}
+  .stats{display:flex;gap:22px;flex-wrap:wrap}
+  .stat b{display:block;font-size:18px;letter-spacing:-.01em}
+  .stat span{font-size:12px;color:var(--mute)}
+
+  .team-gear{display:flex;gap:12px;align-items:flex-start;padding:12px 22px;border-bottom:1px solid var(--line);background:#fcfcfb}
+  .team-gear .k{flex:none;font-size:12px;font-weight:700;color:var(--sub);padding-top:3px;width:56px}
+  .team-gear .list{display:flex;flex-wrap:wrap;gap:6px}
+  .gtag{font-size:12px;padding:2px 9px;border-radius:6px;background:#eef0f3;color:var(--ink);white-space:nowrap}
+  .gtag b{font-family:var(--mono);margin-left:4px}
+
+  /* 곡별 장비 표 */
+  table.setlist{width:100%;border-collapse:collapse}
+  .setlist th{font-size:12px;color:var(--sub);font-weight:700;text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:bottom}
+  .setlist th small{display:block;font-weight:500;color:var(--mute);font-size:11px}
+  .setlist td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .setlist tr:last-child td{border-bottom:0}
+  .setlist th:first-child,.setlist td:first-child{padding-left:22px}
+  .setlist th:last-child,.setlist td:last-child{padding-right:22px}
+  .setlist .c{text-align:center}
+  .setlist td.no{width:46px;font-family:var(--mono);color:var(--mute);padding-top:15px}
+  .setlist td.song{padding-top:13px}
+  .setlist td.song b{font-weight:600}
+  .setlist .artist{display:block;font-size:12px;color:var(--mute)}
+  /* 장비 칸 너비 고정·통일 (모든 팀 동일) */
+  @media screen and (min-width:861px){
+    .setlist{table-layout:fixed}
+    .setlist th.h-no{width:46px}
+    .setlist th.h-eq{width:150px}
+  }
+  body:not(.editing) .setlist td{padding-top:13px}
+
+  /* 보기 모드 */
+  .mark{display:inline-block;font-size:15px;font-weight:800;color:var(--accent)}
+  .mark.no{color:#cfd3d9;font-weight:600}
+  .num{font-family:var(--mono);font-weight:700;font-size:14px}
+  .micv{display:grid;gap:3px}
+  .micv .row{display:flex;gap:8px;font-size:13px}
+  .micv .row span{flex:none;width:42px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--sub);padding-top:2px}
+  .micv .row em{font-style:normal;color:var(--mute)}
+
+  /* 편집 모드 */
+  .tog{font:inherit;width:34px;height:30px;border-radius:7px;cursor:pointer;font-size:14px;font-weight:800;
+    border:1px dashed #cfd3d9;background:transparent;color:#c2c6cc}
+  .tog.on{border:1px solid var(--accent);background:var(--accent);color:#fff}
+  .chip{font:inherit;font-size:12px;font-weight:600;line-height:1.4;padding:4px 9px;margin:0 4px 5px 0;border-radius:6px;white-space:nowrap;display:inline-block;
+    border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+  button.chip{cursor:pointer}
+  .chip.off{border:1px dashed #cfd3d9;background:transparent;color:#aeb3bb}
+  .step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:7px;overflow:hidden;height:30px}
+  .step button{font:inherit;width:26px;height:100%;border:0;background:#f4f5f7;color:var(--ink);font-size:15px;cursor:pointer}
+  .step button:disabled{color:#cfd3d9;cursor:default}
+  .step b{min-width:26px;text-align:center;font-family:var(--mono);font-size:13px}
+  .micc .step{margin-bottom:6px}
+  .mic{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .mic:last-child{margin-bottom:0}
+  .mic span{flex:none;width:42px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--sub)}
+  .mic input{flex:1;min-width:0;font:inherit;font-size:13px;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .mic input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .mic input::placeholder{color:#b8bcc4}
+
+  .checks{padding:14px 22px;border-top:1px solid var(--line);background:#fcfcfb;display:grid;gap:6px}
+  .check{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+  .check i{font-style:normal;flex:none;width:18px;height:18px;border-radius:50%;display:inline-flex;
+    align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-top:1px}
+  .check.warn i{background:var(--warn-soft);color:var(--warn)}
+  .check.info i{background:var(--info-soft);color:var(--info)}
+
+
+  @media screen and (max-width:860px){
+    .wrap{padding:16px 12px 40px}
+    header.top{padding:22px}
+    .setlist thead{display:none}
+    .setlist tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+    .setlist td{border:0 !important;padding:0 !important;width:auto !important;text-align:left !important}
+    .setlist td.no{display:none}
+    .setlist td.song{grid-column:1 / -1;margin-bottom:4px}
+    .setlist td.amps,.setlist td.micc{grid-column:1 / -1}
+    .setlist td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:var(--sub);margin-bottom:3px}
+  }
+  @page{size:A4;margin:12mm}
+  @media print{
+    body{background:#fff;font-size:12px}
+    .wrap{max-width:none;padding:0}
+    .no-print{display:none !important}
+    .card{border-color:#d9dce1}
+    article.team{overflow:visible}
+    .team-head,.team-gear,.setlist thead{break-after:avoid}
+    .setlist tr,.checks{break-inside:avoid}
+    .setlist{table-layout:fixed}
+    .setlist th{white-space:normal}
+    .setlist th,.setlist td{padding:7px 5px !important}
+    .setlist th:first-child,.setlist td:first-child{padding-left:12px !important}
+    .setlist th:last-child,.setlist td:last-child{padding-right:12px !important}
+    .setlist th.h-no{width:30px}
+    .setlist th.h-eq{width:96px}
+    .micv .row{gap:4px;white-space:nowrap;font-size:11px} .micv .row span{width:30px;font-size:9.5px}
+    h1{font-size:22px}
+    .chip{font-size:10.5px;padding:1px 6px;margin:0 3px 3px 0}
+    .micv .row{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">Tech Rider</div>
+      <h1>전기두부 공연 &lt;두부이륙&gt; 테크라이더</h1>
+      <div class="venue">우무지 · 서울시 마포구 독막로 8길 7 B1</div>
+    </div>
+    <dl class="meta">
+      <dt>공연일</dt><dd>2026년 12월 19일</dd>
+      <dt>참가팀</dt><dd id="m-teams"></dd>
+      <dt>장비 기준</dt><dd>우무지 장비리스트 2026.11</dd>
+      <dt>업데이트</dt><dd>2026-12-19</dd>
+    </dl>
+  </header>
+
+  <div class="actions no-print">
+    <button type="button" id="btn-revert">되돌리기</button>
+    <button type="button" id="btn-edit">편집</button>
+    <button type="button" id="btn-save">HTML로 저장</button>
+    <a class="btn" id="btn-video" href="https://naver.me/Fto3NTQ4" target="_blank" rel="noopener">비디오월 영상</a>
+  </div>
+
+  <div id="teams"></div>
+
+  <datalist id="micpos">
+    <option value="센터">
+    <option value="스테이지 왼쪽 (SL)">
+    <option value="스테이지 오른쪽 (SR)">
+    <option value="기타 앞">
+    <option value="드럼">
+    <option value="키보드">
+  </datalist>
+
+</div>
+
+<script id="saved-state" type="application/json">{"songs":{"고라니라고|0":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":2,"mics":["기타 앞","기타 앞"],"stand":0},"고라니라고|1":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":2,"mics":["기타 앞","기타 앞"],"stand":0},"고라니라고|2":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":2,"mics":["기타 앞","기타 앞"],"stand":0},"고라니라고|3":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":2,"mics":["기타 앞","기타 앞"],"stand":0},"고라니라고|4":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":2,"mics":["기타 앞","기타 앞"],"stand":0},"고라니라고|5":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":2,"mics":["기타 앞","기타 앞"],"stand":0},"만다린|0":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":4},"만다린|1":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":4},"만다린|2":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":4},"만다린|3":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":4},"만다린|4":{"drum":true,"bass":true,"key":false,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":4},"KMZB|0":{"drum":true,"bass":true,"key":true,"amps":["j48"],"mic":2,"mics":[],"stand":4},"KMZB|1":{"drum":true,"bass":true,"key":true,"amps":["j48"],"mic":2,"mics":[],"stand":4},"KMZB|2":{"drum":true,"bass":true,"key":true,"amps":["j48"],"mic":2,"mics":[],"stand":4},"KMZB|3":{"drum":true,"bass":true,"key":true,"amps":["j48"],"mic":2,"mics":[],"stand":4},"두부세모|0":{"drum":true,"bass":true,"key":true,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":5},"두부세모|1":{"drum":true,"bass":true,"key":true,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":5},"두부세모|2":{"drum":true,"bass":true,"key":true,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":5},"두부세모|3":{"drum":true,"bass":true,"key":true,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":5},"두부세모|4":{"drum":true,"bass":true,"key":true,"amps":["gtA","gtB"],"mic":1,"mics":[],"stand":5}},"savedAt":1797612909613}</script>
+<script>
+const ORIGINAL = '<!doctype html>\n' + document.documentElement.outerHTML;
+
+/* ───────── 우무지 보유 장비 ───────── */
+const STOCK = { mic:5, stand:5 };
+const AMP_MICS = 2;   // 기타앰프용 SM57 보유 수량
+const AMPS = [
+  { id:'gtA', label:'CR120',       full:'Orange Crush CR120 + PPC212', amp:true },
+  { id:'gtB', label:'Super Crush', full:'Orange Super Crush 100 + Crush Pro 412', amp:true },
+  { id:'gtC', label:'Egnater',     full:'Egnater Tourmaster 4212', amp:true },
+  { id:'j48', label:'J48',         full:'Radial J48 (DI)' },
+];
+
+/* ───────── 팀 정보 ───────── */
+const TEAMS = [
+  {
+    name:'고라니라고', showTime:35, songsConfirmed:true,
+    songs:[
+      { title:'As Fast As I Can', artist:'Yndling' },
+      { title:'クララ', artist:'雪国' },
+      { title:'Your Best American Girl', artist:'Mitski' },
+      { title:'Black Star', artist:'Radiohead' },
+      { title:'Sugar for the Pill', artist:'Slowdive' },
+      { title:'わたしたちへ', artist:'カネコアヤノ' },
+    ],
+    gear:{ drum:1, gtA:1, gtB:1, gtC:1, bass:1, mic:2 },
+  },
+  {
+    name:'만다린', showTime:30, songsConfirmed:true,
+    songs:[
+      { title:'FaceDown', artist:'red jumpsuit apparatus' },
+      { title:'꿈꾸던 어른이 되었나요', artist:'머무르' },
+      { title:'입춘', artist:'한로로' },
+      { title:'사랑 감기에 실려', artist:'vaundy' },
+      { title:'정신병원', artist:'너드커넥션' },
+    ],
+    gear:{ drum:1, gtAny:2, bass:1, mic:1, stand:4 },
+  },
+  {
+    name:'KMZB', showTime:20, songsConfirmed:true,
+    songs:[
+      { title:'청색동경', artist:'팔칠댄스' },
+      { title:'프리텐더', artist:'오피셜히게단디즘' },
+      { title:'love me or leave me', artist:'day6' },
+      { title:'since u been gone', artist:'kelly clarkson' },
+    ],
+    gear:{ drum:1, gtA:1, bass:1, key:1, mic:2, stand:4 },
+  },
+  {
+    name:'두부세모', showTime:30, songsConfirmed:true,
+    songs:[
+      { title:'Antifreeze', artist:'백예린' },
+      { title:'Last night on earth', artist:'Green Day' },
+      { title:'Annie', artist:'wave to earth' },
+      { title:'Reality', artist:'백예린' },
+      { title:'야경', artist:'터치드' },
+    ],
+    gear:{ drum:1, gtAny:2, bass:1, key:1, mic:1, stand:5 },
+  },
+];
+
+/* 저장본이 없는 곡의 기본값 = 팀이 폼에서 신청한 장비 */
+function defaults(t){
+  const specific = AMPS.filter(a => t.gear[a.id]).map(a => a.id);
+  const want = Math.min(AMPS.filter(a => a.amp).length, specific.length + (t.gear.gtAny||0));
+  const amps = [...specific];
+  for (const a of AMPS.filter(a => a.amp)) { if (amps.length >= want) break; if (!amps.includes(a.id)) amps.push(a.id); }
+  return { drum:!!t.gear.drum, bass:!!t.gear.bass, key:!!t.gear.key, amps, mic:t.gear.mic||0, mics:[], stand:t.gear.stand||0 };
+}
+
+/* ───────── 저장 상태 ───────── */
+const STORE_KEY = 'umuji-tech-rider-v2';
+const parse = s => { try { return JSON.parse(s); } catch(e) { return null; } };
+const baked = parse(document.getElementById('saved-state').textContent) || {};
+let local = null;
+try { local = parse(localStorage.getItem(STORE_KEY)); } catch(e) {}
+let state = structuredClone(local && (local.savedAt||0) >= (baked.savedAt||0) ? local : baked);
+state.songs = state.songs || {};
+
+const songKey = (t,k) => `${t.name}|${k}`;
+const cur = (t,k) => ({ ...defaults(t), ...(state.songs[songKey(t,k)] || {}) });
+const edit = (t,k) => (state.songs[songKey(t,k)] = cur(t,k));
+function persist(){ state.savedAt = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {} }
+
+/* ───────── 장비 구분 ───────── */
+const CATS = [
+  { id:'drum',  label:'드럼',   sub:'Pearl',        cls:'tg',    used:c => c.drum },
+  { id:'bass',  label:'베이스', sub:'4 Stroke 300', cls:'tg',    used:c => c.bass },
+  { id:'amps',  label:'기타',   sub:'앰프 · DI',     cls:'amps',  used:c => c.amps.length > 0 },
+  { id:'key',   label:'키보드', sub:'S90ES',        cls:'tg',    used:c => c.key },
+  { id:'mic',   label:'마이크', sub:'SM58 · 위치',   cls:'micc',  used:c => c.mic > 0 },
+  { id:'stand', label:'보면대', sub:'개수',          cls:'stand', used:c => c.stand > 0 },
+];
+let editing = false;
+const visibleCats = t => editing ? CATS : CATS.filter(cat => t.songs.some((_,k) => cat.used(cur(t,k))));
+
+/* ───────── 렌더링 ───────── */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = i => String(i+1).padStart(2,'0');
+const toggle = (f, on) => `<button type="button" class="tog${on ? ' on' : ''}" data-toggle="${f}" aria-pressed="${on}">${on ? '✓' : '—'}</button>`;
+const stepper = (f, v, max) => `<div class="step" data-step="${f}" data-max="${max}"><button type="button" data-d="-1"${v <= 0 ? ' disabled' : ''} aria-label="줄이기">−</button><b>${v}</b><button type="button" data-d="1"${v >= max ? ' disabled' : ''} aria-label="늘리기">+</button></div>`;
+const mark = on => on ? '<span class="mark">✓</span>' : '<span class="mark no">—</span>';
+
+function cellFor(cat, c){
+  if (editing) {
+    switch (cat.id) {
+      case 'drum': case 'bass': case 'key': return toggle(cat.id, c[cat.id]);
+      case 'amps': return AMPS.map(a => `<button type="button" class="chip${c.amps.includes(a.id) ? '' : ' off'}" data-amp="${a.id}" aria-pressed="${c.amps.includes(a.id)}">${a.label}</button>`).join('');
+      case 'mic': return stepper('mic', c.mic, STOCK.mic) + Array.from({length:c.mic}, (_,m) =>
+        `<label class="mic"><span>MIC ${m+1}</span><input list="micpos" data-mic="${m}" value="${esc(c.mics[m]||'')}" placeholder="위치 미정" autocomplete="off"></label>`).join('');
+      case 'stand': return stepper('stand', c.stand, STOCK.stand);
+    }
+  }
+  switch (cat.id) {
+    case 'drum': case 'bass': case 'key': return mark(c[cat.id]);
+    case 'amps': return c.amps.length ? AMPS.filter(a => c.amps.includes(a.id)).map(a => `<span class="chip">${a.label}</span>`).join('') : mark(false);
+    case 'mic': return c.mic ? `<div class="micv">${Array.from({length:c.mic}, (_,m) =>
+        `<div class="row"><span>MIC ${m+1}</span>${c.mics[m] ? esc(c.mics[m]) : '<em>위치 미정</em>'}</div>`).join('')}</div>` : mark(false);
+    case 'stand': return c.stand ? `<span class="num">${c.stand}</span>` : mark(false);
+  }
+}
+
+function cells(t, k, cats){
+  const s = t.songs[k], c = cur(t,k);
+  return `<td class="no">${k+1}</td>
+    <td class="song">${s.title ? `<b>${esc(s.title)}</b>` : '<b style="color:var(--mute)">곡명 미기재</b>'}${s.artist ? `<span class="artist">${esc(s.artist)}</span>` : ''}</td>` +
+    cats.map(cat => `<td class="${cat.cls}" data-label="${cat.label}">${cellFor(cat, c)}</td>`).join('');
+}
+
+function usage(t){
+  const all = t.songs.map((_,k) => cur(t,k));
+  return {
+    drum: all.some(c => c.drum), bass: all.some(c => c.bass), key: all.some(c => c.key),
+    amps: AMPS.filter(a => all.some(c => c.amps.includes(a.id))),
+    maxAmps: Math.max(0, ...all.map(c => c.amps.filter(id => AMPS.find(a => a.id === id)?.amp).length)),
+    mic: Math.max(0, ...all.map(c => c.mic)), stand: Math.max(0, ...all.map(c => c.stand)),
+  };
+}
+
+function checks(t, u){
+  const out = [];
+  if (u.maxAmps > AMP_MICS) out.push({lv:'warn', text:`기타 앰프 ${u.maxAmps}대를 함께 쓰는 곡이 있음 — 기타앰프용 마이크(SM57, 보유 ${AMP_MICS}대)가 ${u.maxAmps-AMP_MICS}대 부족`});
+  (t.notes||[]).forEach(n => out.push({lv:'info', text:n}));
+  if (!t.songsConfirmed) out.push({lv:'info', text:'곡 리스트 미확정 — 확정되면 업데이트'});
+  return out;
+}
+
+function render(){
+  document.body.classList.toggle('editing', editing);
+  document.getElementById('btn-edit').textContent = editing ? '편집 완료' : '편집';
+  document.getElementById('btn-edit').classList.toggle('on', editing);
+  document.getElementById('m-teams').textContent = `${TEAMS.length}팀`;
+
+  document.getElementById('teams').innerHTML = TEAMS.map((t,i) => {
+    const u = usage(t), cats = visibleCats(t);
+    const tags = [
+      u.drum && 'Pearl New Export 드럼 세트',
+      ...u.amps.map(a => a.full),
+      u.bass && 'Orange 4 Stroke 300 베이스 앰프',
+      u.key && 'Yamaha S90ES',
+      u.mic && `Shure SM58SK<b>×${u.mic}</b>`,
+      u.stand && `보면대<b>×${u.stand}</b>`,
+    ].filter(Boolean).map(x => `<span class="gtag">${x}</span>`).join('');
+    const head = `<thead><tr><th class="h-no">#</th><th class="h-song">곡</th>` +
+      cats.map(cat => `<th class="h-eq h-${cat.id}">${cat.label}<small>${cat.sub}</small></th>`).join('') + `</tr></thead>`;
+    const rows = t.songs.map((_,k) => `<tr data-team="${i}" data-song="${k}">${cells(t,k,cats)}</tr>`).join('');
+    const cks = checks(t,u).map(c => `<div class="check ${c.lv}"><i>${c.lv==='warn' ? '!' : 'i'}</i><span>${esc(c.text)}</span></div>`).join('');
+    return `<article class="team card">
+      <div class="team-head">
+        <div><div class="team-no">TEAM ${pad(i)}</div><h3>${esc(t.name)}</h3></div>
+        <div class="stats">
+          <div class="stat"><b>${t.songs.length}곡${t.songsConfirmed ? '' : '<span class="tag">미확정</span>'}</b><span>공연곡</span></div>
+          <div class="stat"><b>${t.showTime ? t.showTime+'분' : '—'}</b><span>예상 공연 시간</span></div>
+        </div>
+      </div>
+      <div class="team-gear"><span class="k">사용 장비</span><div class="list">${tags}</div></div>
+      <table class="setlist">${head}<tbody>${rows}</tbody></table>
+      ${cks ? `<div class="checks">${cks}</div>` : ''}
+    </article>`;
+  }).join('');
+}
+
+/* ───────── 이벤트 ───────── */
+const teamsEl = document.getElementById('teams');
+const rowOf = el => { const tr = el.closest('tr'); return { tr, t: TEAMS[tr.dataset.team], k: +tr.dataset.song }; };
+
+teamsEl.addEventListener('click', e => {
+  if (!editing) return;
+  const tog = e.target.closest('[data-toggle]'), amp = e.target.closest('[data-amp]'), stepBtn = e.target.closest('.step button');
+  if (!tog && !amp && !stepBtn) return;
+  const r = rowOf(e.target), c = edit(r.t, r.k);
+  if (tog) c[tog.dataset.toggle] = !c[tog.dataset.toggle];
+  if (amp) { const id = amp.dataset.amp; c.amps = AMPS.map(a => a.id).filter(x => x === id ? !c.amps.includes(id) : c.amps.includes(x)); }
+  if (stepBtn) { const st = stepBtn.closest('.step'), f = st.dataset.step; c[f] = Math.max(0, Math.min(+st.dataset.max, c[f] + (+stepBtn.dataset.d))); }
+  persist();
+  r.tr.innerHTML = cells(r.t, r.k, CATS);
+});
+teamsEl.addEventListener('input', e => {
+  const inp = e.target.closest('input[data-mic]'); if (!inp) return;
+  const r = rowOf(inp), c = edit(r.t, r.k);
+  c.mics[+inp.dataset.mic] = inp.value;
+  persist();
+});
+
+document.getElementById('btn-edit').addEventListener('click', () => { editing = !editing; render(); });
+document.getElementById('btn-revert').addEventListener('click', () => {
+  if (!confirm('이 파일에 저장된 상태로 되돌릴까요? 이후 수정한 내용은 사라져요.')) return;
+  state = structuredClone(baked); state.songs = state.songs || {};
+  try { localStorage.removeItem(STORE_KEY); } catch(e) {}
+  render();
+});
+document.getElementById('btn-save').addEventListener('click', () => {
+  const json = JSON.stringify({ ...state, savedAt: Date.now() }).replace(/</g, '\\u003c');
+  const html = ORIGINAL.replace(/(<script id="saved-state" type="application\/json">)[\s\S]*?(<\/script>)/, (_, a, b) => a + json + b);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type:'text/html' }));
+  a.download = '우무지_테크라이더.html';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+render();
+</script>
+</body>
+</html>
