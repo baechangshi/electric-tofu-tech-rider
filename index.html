@@ -36,6 +36,20 @@
   body:not(.editing) #btn-revert{display:none}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+
+  /* 시간표 */
+  .schedule{display:grid;grid-template-columns:190px 1fr 1fr;margin-top:16px;overflow:hidden}
+  .sch-col{padding:18px 22px}
+  .sch-col + .sch-col{border-left:1px solid var(--line)}
+  .sch-col h4{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.02em}
+  .sch-big{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .sch-row{display:grid;grid-template-columns:118px 1fr;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .sch-row:last-child{border-bottom:0;padding-bottom:0}
+  .sch-time{font-family:var(--mono);font-size:13px;font-weight:600;white-space:nowrap}
+  .sch-team{display:flex;align-items:baseline;gap:8px;color:var(--ink);text-decoration:none;font-weight:600}
+  .sch-team small{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.04em}
+  a.sch-team:hover b{text-decoration:underline}
+  .sch-team b{font-weight:600}
   .tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:4px;font-size:11px;font-weight:600;
     background:var(--info-soft);color:var(--info);vertical-align:2px}
 
@@ -115,6 +129,8 @@
 
   @media screen and (max-width:860px){
     .wrap{padding:16px 12px 40px}
+    .schedule{grid-template-columns:1fr}
+    .sch-col + .sch-col{border-left:0;border-top:1px solid var(--line)}
     header.top{padding:22px}
     .setlist thead{display:none}
     .setlist tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;padding:12px 16px;border-bottom:1px solid var(--line)}
@@ -131,6 +147,11 @@
     .no-print{display:none !important}
     .card{border-color:#d9dce1}
     article.team{overflow:visible}
+    .schedule{break-inside:avoid;margin-top:10px;grid-template-columns:120px 1fr 1fr}
+    .sch-col{padding:12px 14px}
+    .sch-big{font-size:17px}
+    .sch-row{grid-template-columns:96px 1fr;padding:5px 0}
+    .sch-time{font-size:11.5px}
     .team-head,.team-gear,.setlist thead{break-after:avoid}
     .setlist tr,.checks{break-inside:avoid}
     .setlist{table-layout:fixed}
@@ -163,6 +184,8 @@
       <dt>업데이트</dt><dd>2026-12-19</dd>
     </dl>
   </header>
+
+  <section class="card schedule" id="schedule"></section>
 
   <div class="actions no-print">
     <button type="button" id="btn-revert">되돌리기</button>
@@ -244,6 +267,17 @@ const TEAMS = [
     ],
     gear:{ drum:1, gtAny:2, bass:1, key:1, mic:1, stand:5 },
   },
+];
+
+/* ───────── 시간표 (team: TEAMS 순서 0~3) ───────── */
+const SCHEDULE = [
+  { label:'장비 세팅', start:'14:00 ~' },
+  { label:'리허설', items:[
+    { time:'15:00 – 15:30', team:1 }, { time:'15:40 – 16:10', team:2 },
+    { time:'16:20 – 16:50', team:3 }, { time:'17:00 – 17:30', team:0 } ] },
+  { label:'공연', items:[
+    { time:'18:00 – 18:40', team:0 }, { time:'18:45 – 19:25', team:1 },
+    { time:'19:30 – 20:10', team:2 }, { time:'20:15 – 20:55', team:3 } ] },
 ];
 
 /* 저장본이 없는 곡의 기본값 = 팀이 폼에서 신청한 장비 */
@@ -332,6 +366,14 @@ function checks(t, u){
   return out;
 }
 
+function renderSchedule(){
+  document.getElementById('schedule').innerHTML = SCHEDULE.map(sec => `<div class="sch-col"><h4>${esc(sec.label)}</h4>` +
+    (sec.start ? `<div class="sch-big">${esc(sec.start)}</div>` :
+      sec.items.map(it => `<div class="sch-row"><span class="sch-time">${esc(it.time)}</span>` +
+        `<a class="sch-team" href="#team-${it.team+1}"><b>${esc(TEAMS[it.team].name)}</b><small>TEAM ${pad(it.team)}</small></a></div>`).join('')) +
+    `</div>`).join('');
+}
+
 function render(){
   document.body.classList.toggle('editing', editing);
   document.getElementById('btn-edit').textContent = editing ? '편집 완료' : '편집';
@@ -352,7 +394,7 @@ function render(){
       cats.map(cat => `<th class="h-eq h-${cat.id}">${cat.label}<small>${cat.sub}</small></th>`).join('') + `</tr></thead>`;
     const rows = t.songs.map((_,k) => `<tr data-team="${i}" data-song="${k}">${cells(t,k,cats)}</tr>`).join('');
     const cks = checks(t,u).map(c => `<div class="check ${c.lv}"><i>${c.lv==='warn' ? '!' : 'i'}</i><span>${esc(c.text)}</span></div>`).join('');
-    return `<article class="team card">
+    return `<article class="team card" id="team-${i+1}">
       <div class="team-head">
         <div><div class="team-no">TEAM ${pad(i)}</div><h3>${esc(t.name)}</h3></div>
         <div class="stats">
@@ -406,6 +448,7 @@ document.getElementById('btn-save').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
+renderSchedule();
 render();
 </script>
 </body>
